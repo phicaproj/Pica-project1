@@ -469,7 +469,7 @@ function SubscriptionPageInner() {
 					cleanupReference()
 					setPaymentError(
 						verify.error?.message ??
-							`Payment status: ${status}. If you were charged, please contact support.`,
+							`Payment status: ${status}. If you were charged, please contact support at support@beauvisiongroup.com.`,
 					)
 					setVerifyingReturn(false)
 					return
@@ -1557,7 +1557,7 @@ function CheckoutView({
 					ok: false as const,
 					message:
 						verify.error?.message ??
-						`Payment status: ${status}. If you were charged, please contact support.`,
+						`Payment status: ${status}. If you were charged, please contact support at support@beauvisiongroup.com.`,
 				}
 			}
 			await new Promise((resolve) => {
@@ -1656,7 +1656,7 @@ function CheckoutView({
 
 			if (!PAYSTACK_PUBLIC_KEY) {
 				setError(
-					'Payment is not configured for this environment. Please contact support.',
+					'Payment is not configured for this environment. Please contact support at support@beauvisiongroup.com.',
 				)
 				setBusy(false)
 				return
@@ -1694,7 +1694,7 @@ function CheckoutView({
 
 			if (plan.priceMissing) {
 				setError(
-					'Pricing is not configured for this plan yet. Please contact support.',
+					'Pricing is not configured for this plan yet. Please contact support at support@beauvisiongroup.com.',
 				)
 				setBusy(false)
 				return

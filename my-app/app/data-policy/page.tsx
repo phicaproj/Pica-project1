@@ -85,11 +85,19 @@ export default function DataPolicyPage() {
             },
             {
               title: "6. Your Data Rights",
-              desc: "Subject to local laws, you have the right to access, correct, update, or request the deletion of your personal account information. Account owners may also request full removal of company diagnostic profiles by contacting our privacy team."
+              desc: "Subject to local laws, you have the right to access, correct, update, or request the deletion of your personal account information. Account owners may also request full removal of company diagnostic profiles by contacting our team at pica@beauvisiongroup.com or contact@beauvisiongroup.com."
             },
             {
               title: "7. Updates to This Policy",
               desc: "We may update this Privacy Policy periodically. Notice of significant changes will be communicated via the platform dashboard or to your registered account email."
+            },
+            {
+              title: "8. Contact Us",
+              desc: "Questions about this Privacy Policy or how your data is handled? Reach us at:",
+              items: [
+                { label: "Corporate Headquarters", desc: "Beauvision Associates Limited, Plot 473 Constitution Ave, Abuja, Nigeria." },
+                { label: "Direct Channels", desc: "PICA: pica@beauvisiongroup.com | General: contact@beauvisiongroup.com | Support: support@beauvisiongroup.com. Operating hours: Monday – Friday: 9:00 AM – 5:00 PM (WAT)." }
+              ]
             }
           ].map((section) => (
             <div key={section.title} className="space-y-4">

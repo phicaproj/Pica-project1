@@ -460,7 +460,7 @@ export default function ConsultationPage() {
       if (authorizationUrl) {
         window.open(authorizationUrl, "_blank");
       } else {
-        alert("Payment gateway configuration issue. Please contact support.");
+        alert("Payment gateway configuration issue. Please contact support at support@beauvisiongroup.com.");
       }
     }
   };

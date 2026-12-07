@@ -282,7 +282,7 @@ function PickerView({
       <div className="max-w-3xl mx-auto px-4 pt-20 text-center">
         <p className={`${d ? "text-gray-400" : "text-gray-600"} text-sm`}>
           No subscription plans are configured yet. Please check back later or
-          contact support.
+          contact support at support@beauvisiongroup.com.
         </p>
       </div>
     );
@@ -375,7 +375,7 @@ function PickerView({
           </div>
           {!annualAvailable && (
             <p className={`text-[11px] ${d ? "text-gray-500" : "text-gray-400"}`}>
-              Annual billing not yet enabled — contact support if you&apos;d like to commit yearly.
+              Annual billing not yet enabled — contact support@beauvisiongroup.com if you&apos;d like to commit yearly.
             </p>
           )}
         </div>
@@ -644,7 +644,7 @@ function SubscriptionCheckoutModal({
           ok: false as const,
           message:
             verify.error?.message ??
-            `Payment status: ${status}. If you were charged, please contact support.`,
+            `Payment status: ${status}. If you were charged, please contact support at support@beauvisiongroup.com.`,
         };
       }
       await new Promise((resolve) => {
@@ -731,7 +731,7 @@ function SubscriptionCheckoutModal({
     }
     if (!PAYSTACK_PUBLIC_KEY) {
       setError(
-        "Payment is not configured for this environment. Please contact support.",
+        "Payment is not configured for this environment. Please contact support at support@beauvisiongroup.com.",
       );
       setBusy(false);
       return;

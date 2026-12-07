@@ -607,7 +607,7 @@ function ProfileSettings({ initialUser, onUpdate }: { initialUser: any, onUpdate
               value={email}
               readOnly
               onClick={() => {
-                alert("Please contact support at support@pica.com if you want to change your email address.");
+                alert("Please contact support at support@beauvisiongroup.com if you want to change your email address.");
               }}
               className={`w-full px-4 py-3 rounded-lg border text-sm focus:outline-none transition duration-300 pr-36 opacity-60 cursor-pointer ${
                 d ? 'bg-[#0d1117] border-white/5 text-white' : 'bg-gray-50 border-gray-200 text-gray-900'

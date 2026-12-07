@@ -15,6 +15,13 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: true, message: 'Email simulation successful' });
     }
 
+    const isGeneralInquiry = reason === 'Sales' || reason === 'Other';
+    const recipient = isGeneralInquiry
+      ? { email: 'contact@beauvisiongroup.com', name: 'Beauvision Contact' }
+      : { email: 'support@beauvisiongroup.com', name: 'Support' };
+
+    const senderEmail = process.env.EMAIL_FROM || 'pica@beauvisiongroup.com';
+
     const response = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
       headers: {
@@ -23,8 +30,9 @@ export async function POST(req: Request) {
         'api-key': brevoApiKey
       },
       body: JSON.stringify({
-        sender: { email: email, name: name },
-        to: [{ email: 'support@beauvisiongroup.com', name: 'Support' }],
+        sender: { email: senderEmail, name: 'PICA by Beauvision' },
+        replyTo: { email: email, name: name },
+        to: [recipient],
         subject: `Contact Request: ${reason}`,
         htmlContent: `
           <h3>New Contact Request</h3>

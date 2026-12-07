@@ -90,7 +90,7 @@ export default function TermsPage() {
               desc: "Need assistance or strategic guidance? Contact us at:",
               items: [
                 { label: "Corporate Headquarters", desc: "Beauvision Associates Limited, Plot 473 Constitution Ave, Abuja, Nigeria." },
-                { label: "Direct Channels", desc: "support@beauvisiongroup.com. Operating hours: Monday – Friday: 9:00 AM – 5:00 PM (WAT)." }
+                { label: "Direct Channels", desc: "Support: support@beauvisiongroup.com | PICA: pica@beauvisiongroup.com | General: contact@beauvisiongroup.com. Operating hours: Monday – Friday: 9:00 AM – 5:00 PM (WAT)." }
               ]
             }
           ].map((section) => (

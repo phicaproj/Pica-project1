@@ -164,9 +164,30 @@ export default function ContactView() {
       </div>
 
       {/* Footer Info */}
-      <div className={`mt-8 text-center text-xs ${d ? "text-gray-500" : "text-gray-400"}`}>
-        <p>support@beauvisiongroup.com | +2349139657000</p>
-        <p>Monday - Friday: 9:00 AM - 5:00 PM (WAT)</p>
+      <div className={`mt-8 text-center text-xs space-y-1 ${d ? "text-gray-500" : "text-gray-400"}`}>
+        <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+          <span>
+            Support:{" "}
+            <a href="mailto:support@beauvisiongroup.com" className="underline hover:opacity-80">
+              support@beauvisiongroup.com
+            </a>
+          </span>
+          <span>|</span>
+          <span>
+            PICA:{" "}
+            <a href="mailto:pica@beauvisiongroup.com" className="underline hover:opacity-80">
+              pica@beauvisiongroup.com
+            </a>
+          </span>
+          <span>|</span>
+          <span>
+            General:{" "}
+            <a href="mailto:contact@beauvisiongroup.com" className="underline hover:opacity-80">
+              contact@beauvisiongroup.com
+            </a>
+          </span>
+        </p>
+        <p>+2349139657000 | Monday - Friday: 9:00 AM - 5:00 PM (WAT)</p>
       </div>
     </div>
   );
