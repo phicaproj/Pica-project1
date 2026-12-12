@@ -12,8 +12,8 @@ export const registerSchema = z.object({
     .string()
     .min(8, 'Password must be at least 8 characters long')
     .regex(
-      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/,
-      'Password must contain at least one special character, lowercase letter, uppercase letter, and number'
+      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
+      'Password must contain at least one uppercase letter, one lowercase letter, and one number'
     ),
   // Contact person name — stored as firstName/lastName on the User.
   firstName: z
@@ -80,8 +80,8 @@ export const resetPasswordSchema = z.object({
     .string()
     .min(8, 'Password must be at least 8 characters long')
     .regex(
-      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/,
-      'Password must contain at least one special character, lowercase letter, uppercase letter, and number'
+      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
+      'Password must contain at least one uppercase letter, one lowercase letter, and one number'
     ),
 });
 
@@ -96,8 +96,8 @@ export const acceptInviteSchema = z.object({
     .string()
     .min(8, 'Password must be at least 8 characters long')
     .regex(
-      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/,
-      'Password must contain at least one special character, lowercase letter, uppercase letter, and number'
+      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
+      'Password must contain at least one uppercase letter, one lowercase letter, and one number'
     ),
 });
 
@@ -111,8 +111,8 @@ export const signupClaimSchema = z.object({
     .string()
     .min(8, 'Password must be at least 8 characters long')
     .regex(
-      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/,
-      'Password must contain at least one special character, lowercase letter, uppercase letter, and number'
+      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
+      'Password must contain at least one uppercase letter, one lowercase letter, and one number'
     ),
 });
 

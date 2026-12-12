@@ -48,8 +48,7 @@ const EyeOffIcon = () => (
 	</svg>
 )
 
-const PASSWORD_PATTERN =
-	/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/
+const PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/
 
 function CreatePasswordContent() {
 	const { dark } = useTheme()
@@ -138,7 +137,7 @@ function CreatePasswordContent() {
 
 		if (password.length < 8 || !PASSWORD_PATTERN.test(password)) {
 			setError(
-				'Password must be at least 8 characters and include uppercase, lowercase, a number, and a special character.',
+				'Password must be at least 8 characters and include uppercase, lowercase, and a number.',
 			)
 			return
 		}
@@ -438,8 +437,7 @@ function CreatePasswordContent() {
 												: 'text-gray-500'
 										}`}>
 										At least 8 characters with uppercase,
-										lowercase, a number, and a special
-										character.
+										lowercase, and a number.
 									</p>
 
 									<button

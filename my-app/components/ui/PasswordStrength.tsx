@@ -12,7 +12,6 @@ const RULES: Rule[] = [
 	{ label: 'At least one uppercase letter (A-Z)', test: (p) => /[A-Z]/.test(p) },
 	{ label: 'At least one lowercase letter (a-z)', test: (p) => /[a-z]/.test(p) },
 	{ label: 'At least one number (0-9)', test: (p) => /[0-9]/.test(p) },
-	{ label: 'At least one special character (!@#$...)', test: (p) => /[^A-Za-z0-9]/.test(p) },
 ]
 
 interface PasswordStrengthProps {
@@ -28,7 +27,7 @@ export default function PasswordStrength({ password, visible, dark = false }: Pa
 	const percent = Math.round((met / total) * 100)
 
 	const strength =
-		met >= 5 ? 'Strong' : met >= 3 ? 'Medium' : 'Weak'
+		met >= total ? 'Strong' : met >= 2 ? 'Medium' : 'Weak'
 
 	const strengthStyles =
 		strength === 'Strong'
