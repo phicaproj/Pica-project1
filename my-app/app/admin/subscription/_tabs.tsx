@@ -180,7 +180,7 @@ export function SubscriptionTiersTab() {
       return setError("Annual discount must be between 0 and 80%.");
     }
 
-    const calculatedPriceUsd = Number((editing.priceNgn / usdToNgn).toFixed(2));
+    const calculatedPriceUsd = Math.ceil((editing.priceNgn / usdToNgn) * 100 - 1e-9) / 100;
 
     const payload = {
       name: editing.name.trim(),
@@ -738,7 +738,7 @@ export function ConsultationTiersTab() {
     setSaving(true);
     setError(null);
 
-    const calculatedPriceUsd = Number((editing.priceNgn / usdToNgn).toFixed(2));
+    const calculatedPriceUsd = Math.ceil((editing.priceNgn / usdToNgn) * 100 - 1e-9) / 100;
 
     const payload = {
       name: editing.name.trim(),

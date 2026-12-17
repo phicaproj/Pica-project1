@@ -56,6 +56,12 @@ function formatPrice(amount: number | null | undefined) {
   return formatMoney(amount, "USD");
 }
 
+// Round UP to the nearest cent so NGN → USD → NGN round-trips never under-charge.
+// Subtracting a tiny epsilon prevents IEEE-754 drift on exact values from adding a cent.
+function ngnToUsdCeil(amountNgn: number, usdToNgn: number): number {
+  return Math.ceil((amountNgn / usdToNgn) * 100 - 1e-9) / 100;
+}
+
 function formatDate(value: string | null | undefined) {
   if (!value) return "Not saved";
   const date = new Date(value);
@@ -246,8 +252,8 @@ function PayPerUseTab() {
     }
 
     const nextFeatures = parseFeatureDraft(featureDraft);
-    // Convert Naira back to USD before saving
-    const amountUsd = Number((amountNgn / usdToNgn).toFixed(2));
+    // Convert Naira to USD, rounding UP to the nearest cent to prevent rounding loss.
+    const amountUsd = ngnToUsdCeil(amountNgn, usdToNgn);
 
     // Bulk mode: apply the same price + features to every active Phase 2B pillar.
     if (activePlan === "PHASE2B_PILLAR" && bulkAllPillars) {
@@ -727,6 +733,19 @@ function PayPerUseTab() {
                   placeholder="50000"
                   className="w-full rounded-lg border border-white/10 bg-[#111318] px-4 py-3 text-sm text-white outline-none transition placeholder:text-gray-700 focus:border-blue-500/50"
                 />
+                {Number.isFinite(Number(priceDraft)) && Number(priceDraft) > 0 && (
+                  <p className="mt-1.5 text-xs text-gray-400">
+                    Saves as{" "}
+                    <span className="font-semibold text-white">
+                      ${ngnToUsdCeil(Number(priceDraft), usdToNgn).toFixed(2)} USD
+                    </span>{" "}
+                    (≈ ₦
+                    {Math.round(
+                      ngnToUsdCeil(Number(priceDraft), usdToNgn) * usdToNgn,
+                    ).toLocaleString()}{" "}
+                    at ₦{usdToNgn.toLocaleString()}/$)
+                  </p>
+                )}
               </div>
 
               <div>
