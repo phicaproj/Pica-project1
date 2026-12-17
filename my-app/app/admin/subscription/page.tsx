@@ -124,6 +124,7 @@ function PayPerUseTab() {
   useEffect(() => { if (error && typeof error === 'string') showError(error); }, [error, showError]);
   const [modalOpen, setModalOpen] = useState(false);
   const [activePlan, setActivePlan] = useState<PricingPlan>("PHASE2A");
+  const [bulkAllPillars, setBulkAllPillars] = useState(false);
   const [priceDraft, setPriceDraft] = useState("");
   const [featureDraft, setFeatureDraft] = useState("");
   const [selectedPillarId, setSelectedPillarId] = useState("");
@@ -186,15 +187,27 @@ function PayPerUseTab() {
     void loadData();
   }, [loadData]);
 
-  const openEditor = (plan: PricingPlan, pillarId?: string | null) => {
+  const openEditor = (
+    plan: PricingPlan,
+    pillarId?: string | null,
+    allPillars = false,
+  ) => {
     setActivePlan(plan);
     setError(null);
     setFeatureDraft(features[plan].join("\n"));
 
     if (plan === "PHASE2A") {
+      setBulkAllPillars(false);
       setSelectedPillarId("");
       setPriceDraft(phase2APrice ? String(Math.round(phase2APrice.price * usdToNgn)) : "");
+    } else if (allPillars) {
+      setBulkAllPillars(true);
+      setSelectedPillarId("");
+      setPriceDraft(
+        lowest2BPrice !== null ? String(Math.round(lowest2BPrice * usdToNgn)) : "",
+      );
     } else {
+      setBulkAllPillars(false);
       const nextPillarId = pillarId || phase2BPrices[0]?.pillarId || pillars[0]?.id || "";
       const existing = nextPillarId ? phase2BByPillarId.get(nextPillarId) : null;
       setSelectedPillarId(nextPillarId);
@@ -232,6 +245,69 @@ function PayPerUseTab() {
       return;
     }
 
+    const nextFeatures = parseFeatureDraft(featureDraft);
+    // Convert Naira back to USD before saving
+    const amountUsd = Number((amountNgn / usdToNgn).toFixed(2));
+
+    // Bulk mode: apply the same price + features to every active Phase 2B pillar.
+    if (activePlan === "PHASE2B_PILLAR" && bulkAllPillars) {
+      if (pillars.length === 0) {
+        setError("No active pillars available to update.");
+        return;
+      }
+
+      setSaving(true);
+      setError(null);
+
+      const savedRows: PricingRow[] = [];
+      for (const pillar of pillars) {
+        const existing = phase2BByPillarId.get(pillar.id);
+        const res = existing
+          ? await updateAdminPricing(existing.id, {
+              price: amountUsd,
+              features: nextFeatures,
+              pillarId: pillar.id,
+            })
+          : await createAdminPricing({
+              plan: "PHASE2B_PILLAR",
+              price: amountUsd,
+              features: nextFeatures,
+              pillarId: pillar.id,
+            });
+
+        if (res.error) {
+          // Persist any rows that already succeeded before surfacing the error.
+          if (savedRows.length > 0) {
+            setPrices((current) => {
+              const byId = new Map(current.map((r) => [r.id, r]));
+              for (const row of savedRows) byId.set(row.id, row);
+              return sortPrices(Array.from(byId.values()));
+            });
+          }
+          setError(`Failed while updating ${pillar.name}: ${res.error.message}`);
+          setSaving(false);
+          return;
+        }
+
+        if (res.data?.price) {
+          savedRows.push(res.data.price);
+        }
+      }
+
+      if (savedRows.length > 0) {
+        setPrices((current) => {
+          const byId = new Map(current.map((r) => [r.id, r]));
+          for (const row of savedRows) byId.set(row.id, row);
+          return sortPrices(Array.from(byId.values()));
+        });
+      }
+
+      setSaving(false);
+      setModalOpen(false);
+      showSuccess(`Updated pricing for all ${pillars.length} Phase 2B pillars.`);
+      return;
+    }
+
     if (activePlan === "PHASE2B_PILLAR" && !selectedPillarId) {
       setError("Select the pillar type for this Plan 2B price.");
       return;
@@ -240,13 +316,8 @@ function PayPerUseTab() {
     setSaving(true);
     setError(null);
 
-    const nextFeatures = parseFeatureDraft(featureDraft);
-
     const existing =
       activePlan === "PHASE2A" ? phase2APrice : selectedPillarPrice;
-
-    // Convert Naira back to USD before saving
-    const amountUsd = Number((amountNgn / usdToNgn).toFixed(2));
 
     const response = existing
       ? await updateAdminPricing(existing.id, {
@@ -273,12 +344,6 @@ function PayPerUseTab() {
 
     if (response.data) {
       upsertPrice(response.data.price);
-      // For PHASE2B_PILLAR, the admin form edits one pillar at a time but the
-      // bullets are conceptually shared across all 2B rows (same product card
-      // on the storefront). Mirror the new feature list onto the other 2B
-      // rows in local state so the next openEditor() seeds the textarea
-      // consistently. A future cleanup could replace this with a dedicated
-      // BE endpoint that updates all 2B rows in one call.
       if (activePlan === "PHASE2B_PILLAR" && response.data.price) {
         const savedId = response.data.price.id;
         setPrices((current) =>
@@ -295,6 +360,7 @@ function PayPerUseTab() {
 
     setSaving(false);
     setModalOpen(false);
+    showSuccess("Pricing updated successfully.");
   };
 
   const removeSelectedPillarPrice = async () => {
@@ -380,7 +446,7 @@ function PayPerUseTab() {
 
       <button
         type="button"
-        onClick={() => openEditor(plan)}
+        onClick={() => openEditor(plan, null, plan === "PHASE2B_PILLAR")}
         className={`inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition ${
           featured
             ? "bg-white text-gray-950 hover:bg-gray-100"
@@ -388,7 +454,7 @@ function PayPerUseTab() {
         }`}
       >
         <Edit3 className="h-4 w-4" />
-        Edit Features
+        {plan === "PHASE2B_PILLAR" ? "Edit All Pillars Price" : "Edit Price & Features"}
       </button>
     </section>
   );
@@ -594,12 +660,18 @@ function PayPerUseTab() {
             <div className="flex items-start justify-between gap-4 border-b border-white/5 px-6 py-5">
               <div>
                 <h2 className="text-lg font-bold text-white">
-                  Edit {activePlan === "PHASE2A" ? "Plan 2A" : "Plan 2B"}
+                  {activePlan === "PHASE2A"
+                    ? "Edit Plan 2A"
+                    : bulkAllPillars
+                      ? "Edit Plan 2B — All Pillars"
+                      : "Edit Plan 2B"}
                 </h2>
                 <p className="mt-1 text-sm text-gray-500">
                   {activePlan === "PHASE2A"
                     ? "Set the global Strategic Scan price."
-                    : "Choose the pillar type and set its Deep Dive price."}
+                    : bulkAllPillars
+                      ? `Set the Deep Dive price and features for all ${pillars.length} active Phase 2B pillars at once. To price an individual pillar, use the Edit button in the table below.`
+                      : "Choose the pillar type and set its Deep Dive price."}
                 </p>
               </div>
               <button
@@ -612,7 +684,15 @@ function PayPerUseTab() {
             </div>
 
             <div className="space-y-5 px-6 py-5">
-              {activePlan === "PHASE2B_PILLAR" && (
+              {activePlan === "PHASE2B_PILLAR" && bulkAllPillars && (
+                <div className="rounded-lg border border-blue-500/20 bg-blue-500/10 px-4 py-3 text-xs text-blue-200">
+                  This price and feature list will be applied to all{" "}
+                  <span className="font-bold text-white">{pillars.length}</span>{" "}
+                  active Phase 2B pillars.
+                </div>
+              )}
+
+              {activePlan === "PHASE2B_PILLAR" && !bulkAllPillars && (
                 <div>
                   <label className="mb-2 block text-[10px] font-bold uppercase tracking-widest text-gray-500">
                     Pillar Type
@@ -672,7 +752,7 @@ function PayPerUseTab() {
 
             <div className="flex flex-col-reverse gap-3 border-t border-white/5 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                {activePlan === "PHASE2B_PILLAR" && selectedPillarPrice && (
+                {activePlan === "PHASE2B_PILLAR" && !bulkAllPillars && selectedPillarPrice && (
                   <button
                     type="button"
                     onClick={() => void removeSelectedPillarPrice()}
@@ -709,7 +789,7 @@ function PayPerUseTab() {
                   ) : (
                     <Save className="h-4 w-4" />
                   )}
-                  Save Changes
+                  {bulkAllPillars ? "Apply to All Pillars" : "Save Changes"}
                 </button>
               </div>
             </div>

@@ -4,7 +4,10 @@ import { useState, useEffect, useRef } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useTheme } from '@/components/ThemeContext'
-import PasswordStrength from '@/components/ui/PasswordStrength'
+import PasswordStrength, {
+	PasswordMatchHint,
+	isPasswordValid,
+} from '@/components/ui/PasswordStrength'
 import { setLastSessionId, setSession } from '@/lib/authClient'
 import { API_BASE_URL as API_BASE } from '@/lib/api/config'
 import {
@@ -222,6 +225,7 @@ function ProfileStep({
 	loading,
 	error,
 	showRecovery,
+	submitAttempted,
 }: {
 	dark: boolean
 	profile: ProfileData
@@ -231,10 +235,12 @@ function ProfileStep({
 	loading: boolean
 	error: string | null
 	showRecovery: boolean
+	submitAttempted: boolean
 }) {
 	const d = dark
 	const [showPassword, setShowPassword] = useState(false)
-	const [passwordFocused, setPasswordFocused] = useState(false)
+	const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+	const [passwordTouched, setPasswordTouched] = useState(false)
 	const [industryOpen, setIndustryOpen] = useState(false)
 	// countriesnow.space's /countries/states endpoint returns real state /
 	// province arrays per country (the previous /countries endpoint returned
@@ -429,104 +435,161 @@ function ProfileStep({
 					</div>
 				</div>
 
-				{/* Row 2 (Password + Staff Size) */}
+				{/* Account Password Section — clearly framed so Free Scan visitors
+					understand why they are setting a password, with symmetric 2-col
+					inputs and a static-height checklist below (zero layout shift). */}
+				<div
+					className={`mb-4 md:mb-6 rounded-2xl border p-4 sm:p-5 ${
+						d
+							? 'border-white/10 bg-[#0d1117]/60'
+							: 'border-gray-200 bg-gray-50/70'
+					}`}
+				>
+					<div className='mb-3'>
+						<p
+							className={`text-xs font-bold uppercase tracking-widest ${
+								d ? 'text-teal-400' : 'text-teal-700'
+							}`}
+						>
+							Create Account Password
+						</p>
+						<p
+							className={`mt-0.5 text-xs ${
+								d ? 'text-gray-400' : 'text-gray-600'
+							}`}
+						>
+							Saves your free scan report so you can view it anytime on your dashboard.
+						</p>
+					</div>
+
+					<div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+						<div>
+							<label
+								htmlFor='freescan-password'
+								className={`text-xs font-bold uppercase tracking-widest block mb-2 ${d ? 'text-gray-400' : 'text-gray-500'}`}
+							>
+								Create Password
+							</label>
+							<div className='relative'>
+								<input
+									id='freescan-password'
+									type={showPassword ? 'text' : 'password'}
+									autoComplete='new-password'
+									placeholder='Create a password'
+									value={profile.password}
+									onChange={(e) => update('password', e.target.value)}
+									onBlur={() => setPasswordTouched(true)}
+									className={`w-full pr-12 px-4 py-3 rounded-xl border text-sm outline-none transition ${
+										(submitAttempted || (passwordTouched && profile.password.length > 0)) &&
+										!isPasswordValid(profile.password)
+											? 'border-rose-500 focus:border-rose-500'
+											: d
+												? 'border-white/10 focus:border-[#00ffaa]/50'
+												: 'border-gray-200 focus:border-teal-400'
+									} ${d ? 'bg-[#0d1117] text-white placeholder-gray-600' : 'bg-white text-gray-900 placeholder-gray-400'}`}
+								/>
+								<button
+									type='button'
+									onMouseDown={(e) => e.preventDefault()}
+									onClick={() => setShowPassword(!showPassword)}
+									className='absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600'
+									aria-label='Toggle password visibility'
+								>
+									{showPassword ? <EyeOffIcon /> : <EyeIcon />}
+								</button>
+							</div>
+						</div>
+
+						<div>
+							<label
+								htmlFor='freescan-confirm-password'
+								className={`text-xs font-bold uppercase tracking-widest block mb-2 ${d ? 'text-gray-400' : 'text-gray-500'}`}
+							>
+								Confirm Password
+							</label>
+							<div className='relative'>
+								<input
+									id='freescan-confirm-password'
+									type={showConfirmPassword ? 'text' : 'password'}
+									autoComplete='new-password'
+									placeholder='Re-enter your password'
+									value={profile.confirmPassword}
+									onChange={(e) => update('confirmPassword', e.target.value)}
+									className={`w-full pr-12 px-4 py-3 rounded-xl border text-sm outline-none transition ${
+										profile.confirmPassword.length > 0 &&
+										profile.password !== profile.confirmPassword
+											? 'border-rose-500 focus:border-rose-500'
+											: d
+												? 'border-white/10 focus:border-[#00ffaa]/50'
+												: 'border-gray-200 focus:border-teal-400'
+									} ${d ? 'bg-[#0d1117] text-white placeholder-gray-600' : 'bg-white text-gray-900 placeholder-gray-400'}`}
+								/>
+								<button
+									type='button'
+									onMouseDown={(e) => e.preventDefault()}
+									onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+									className='absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600'
+									aria-label='Toggle confirm password visibility'
+								>
+									{showConfirmPassword ? <EyeOffIcon /> : <EyeIcon />}
+								</button>
+							</div>
+							<PasswordMatchHint
+								password={profile.password}
+								confirmPassword={profile.confirmPassword}
+								dark={d}
+							/>
+						</div>
+					</div>
+
+					<PasswordStrength
+						password={profile.password}
+						showErrors={
+							submitAttempted ||
+							(passwordTouched &&
+								profile.password.length > 0 &&
+								!isPasswordValid(profile.password))
+						}
+						dark={d}
+					/>
+				</div>
+
+				{/* Row 3 (Staff Size + Years in Operation) */}
 				<div className='grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 mb-4 md:mb-6'>
 					<div>
 						<label
 							className={`text-xs font-bold uppercase tracking-widest block mb-2 ${d ? 'text-gray-400' : 'text-gray-500'}`}
 						>
-							Password
+							Staff Size
 						</label>
-						<div className='relative'>
-							<input
-								type={showPassword ? 'text' : 'password'}
-								placeholder='••••••••'
-								value={profile.password}
-								onChange={(e) => update('password', e.target.value)}
-								onFocus={() => setPasswordFocused(true)}
-								onBlur={() => setPasswordFocused(false)}
-								className={`w-full pr-12 px-4 py-3 rounded-xl border text-sm outline-none transition ${d ? 'bg-[#0d1117] border-white/10 text-white placeholder-gray-600 focus:border-[#00ffaa]/50' : 'bg-gray-50 border-gray-200 text-gray-900 placeholder-gray-400 focus:border-teal-400'}`}
-							/>
-							<button
-								type='button'
-								onMouseDown={(e) => e.preventDefault()}
-								onClick={() => setShowPassword(!showPassword)}
-								className='absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600'
-								aria-label='Toggle password visibility'
-							>
-								{showPassword ? <EyeOffIcon /> : <EyeIcon />}
-							</button>
-						</div>
-						<PasswordStrength
-							password={profile.password}
-							visible={passwordFocused}
-							dark={d}
-						/>
-					</div>
-					<div>
-						<label
-							className={`text-xs font-bold uppercase tracking-widest block mb-2 ${d ? 'text-gray-400' : 'text-gray-500'}`}
-						>
-							Confirm Password
-						</label>
-						<div className='relative'>
-							<input
-								type={showPassword ? 'text' : 'password'}
-								placeholder='••••••••'
-								value={profile.confirmPassword}
-								onChange={(e) => update('confirmPassword', e.target.value)}
-								className={`w-full pr-12 px-4 py-3 rounded-xl border text-sm outline-none transition ${d ? 'bg-[#0d1117] border-white/10 text-white placeholder-gray-600 focus:border-[#00ffaa]/50' : 'bg-gray-50 border-gray-200 text-gray-900 placeholder-gray-400 focus:border-teal-400'}`}
-							/>
-							<button
-								type='button'
-								onClick={() => setShowPassword(!showPassword)}
-								className='absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600'
-								aria-label='Toggle confirm password visibility'
-							>
-								{showPassword ? <EyeOffIcon /> : <EyeIcon />}
-							</button>
-						</div>
-					</div>
-				<div>
-					<label
-						className={`text-xs font-bold uppercase tracking-widest block mb-2 ${d ? 'text-gray-400' : 'text-gray-500'}`}
-					>
-						Staff Size
-					</label>
-					<input
-						type='number'
-						min={1}
-						step={1}
-						inputMode='numeric'
-						placeholder='Number of employees'
-						value={profile.staffSize}
-						onKeyDown={(e) => {
-							// Block decimal point, exponent and sign — staff size
-							// is a whole positive number.
-							if (['.', 'e', 'E', '+', '-'].includes(e.key)) {
-								e.preventDefault()
+						<input
+							type='number'
+							min={1}
+							step={1}
+							inputMode='numeric'
+							placeholder='Number of employees'
+							value={profile.staffSize}
+							onKeyDown={(e) => {
+								// Block decimal point, exponent and sign — staff size
+								// is a whole positive number.
+								if (['.', 'e', 'E', '+', '-'].includes(e.key)) {
+									e.preventDefault()
+								}
+							}}
+							onChange={(e) =>
+								update(
+									'staffSize',
+									e.target.value.replace(/[^\d]/g, '')
+								)
 							}
-						}}
-						onChange={(e) =>
-							update(
-								'staffSize',
-								e.target.value.replace(/[^\d]/g, '')
-							)
-						}
-						className={`w-full px-4 py-3 rounded-xl border text-sm outline-none transition ${d ? 'bg-[#0d1117] border-white/10 text-white placeholder-gray-600 focus:border-[#00ffaa]/50' : 'bg-gray-50 border-gray-200 text-gray-900 focus:border-teal-400'}`}
-					/>
-					<p
-						className={`mt-2 text-[11px] ${d ? 'text-gray-500' : 'text-gray-500'}`}
-					>
-						50 or fewer = Small business · more than 50 = Medium
-					</p>
-				</div>
-			</div>
-
-				{/* Row 3 (Business Name + Industry). When Industry dropdown is
-					open, lift this row's stacking context so the absolute panel
-					isn't clipped by Email/Staff/Years rows below it. */}
-				<div className={`grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 mb-4 md:mb-6 ${industryOpen ? 'relative z-40' : ''}`}>
+							className={`w-full px-4 py-3 rounded-xl border text-sm outline-none transition ${d ? 'bg-[#0d1117] border-white/10 text-white placeholder-gray-600 focus:border-[#00ffaa]/50' : 'bg-gray-50 border-gray-200 text-gray-900 focus:border-teal-400'}`}
+						/>
+						<p
+							className={`mt-2 text-[11px] ${d ? 'text-gray-500' : 'text-gray-500'}`}
+						>
+							50 or fewer = Small business · more than 50 = Medium
+						</p>
+					</div>
 					<div>
 						<label
 							className={`text-xs font-bold uppercase tracking-widest block mb-2 ${d ? 'text-gray-400' : 'text-gray-500'}`}
@@ -537,6 +600,7 @@ function ProfileStep({
 							{['0-2', '3-10', '10+'].map((y) => (
 								<button
 									key={y}
+									type='button'
 									onClick={() => update('operatingYears', y)}
 									className={`flex-1 py-2.5 rounded-xl text-sm font-semibold border transition ${profile.operatingYears === y ? (d ? 'bg-[#00ffaa]/10 border-[#00ffaa] text-[#00ffaa]' : 'bg-teal-50 border-teal-500 text-teal-700') : d ? 'border-white/10 text-gray-400 hover:border-white/20' : 'border-gray-200 text-gray-600 hover:bg-gray-50'}`}
 								>
@@ -545,7 +609,10 @@ function ProfileStep({
 							))}
 						</div>
 					</div>
-					<div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
+				</div>
+
+				{/* Row 4 (Country + State) */}
+				<div className={`grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-6 mb-4 md:mb-6 ${industryOpen ? 'relative z-40' : ''}`}>
 						<div>
 							<label
 								className={`text-xs font-bold uppercase tracking-widest block mb-2 ${d ? 'text-gray-400' : 'text-gray-500'}`}
@@ -634,7 +701,6 @@ function ProfileStep({
 								)}
 							</div>
 						</div>
-					</div>
 				</div>
 
 				{error && (
@@ -1198,6 +1264,7 @@ export default function GeneralTestPage() {
 	const [submitting, setSubmitting] = useState(false)
 	const [error, setError] = useState<string | null>(null)
 	const [showRecovery, setShowRecovery] = useState(false)
+	const [submitAttempted, setSubmitAttempted] = useState(false)
 
 	const [profile, setProfile] = useState<ProfileData>({
 		leadEmail: '',
@@ -1288,22 +1355,45 @@ export default function GeneralTestPage() {
 
 	// Start assessment session
 	const handleStartAssessment = async () => {
+		setSubmitAttempted(true)
 		const missing: string[] = []
-		if (!profile.leadEmail.trim()) missing.push('email')
-		else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profile.leadEmail.trim()))
-			missing.push('a valid email')
-		if (!profile.phone.trim()) missing.push('phone number')
-		else if (!/^\+?\d{10,15}$/.test(profile.phone.trim()))
-			missing.push('a valid phone number')
-		if (!profile.password.trim()) missing.push('password')
-		else if (!profile.confirmPassword.trim()) missing.push('confirm password')
-		else if (profile.password.trim() !== profile.confirmPassword.trim()) missing.push('passwords do not match')
 		if (!profile.businessName.trim()) missing.push('business name')
-		if (!profile.staffSize.trim()) missing.push('staff size')
 		if (!profile.industry.trim()) missing.push('industry')
+		if (!profile.leadEmail.trim()) missing.push('email')
+		if (!profile.phone.trim()) missing.push('phone number')
+		if (!profile.password) missing.push('password')
+		if (!profile.confirmPassword) missing.push('confirm password')
+		if (!profile.staffSize.trim()) missing.push('staff size')
 		if (!profile.location.trim()) missing.push('location')
 		if (missing.length > 0) {
-			setError(`Please provide ${missing.join(', ')}.`)
+			setError(`Please fill in: ${missing.join(', ')}.`)
+			return
+		}
+
+		if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profile.leadEmail.trim())) {
+			setError('Please enter a valid email address.')
+			return
+		}
+		if (!/^\+?\d{10,15}$/.test(profile.phone.trim())) {
+			setError('Phone number must be 10–15 digits (optionally starting with +).')
+			return
+		}
+		if (!isPasswordValid(profile.password)) {
+			setError('Please meet all 4 password requirements before continuing.')
+			const el = document.getElementById('freescan-password')
+			if (el) {
+				el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+				el.focus()
+			}
+			return
+		}
+		if (profile.password !== profile.confirmPassword) {
+			setError('Passwords do not match. Please re-enter your password.')
+			const el = document.getElementById('freescan-confirm-password')
+			if (el) {
+				el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+				el.focus()
+			}
 			return
 		}
 
@@ -1323,8 +1413,8 @@ export default function GeneralTestPage() {
 		setStep('preparing')
 		// Stash the password so it can be used at registration if the user
 		// isn't already registered; cleared once the session is established.
-		if (typeof window !== 'undefined' && profile.password.trim()) {
-			localStorage.setItem('pica.freeScanPassword', profile.password.trim())
+		if (typeof window !== 'undefined' && profile.password) {
+			localStorage.setItem('pica.freeScanPassword', profile.password)
 		}
 		try {
 			const res = await fetch(`${API_BASE}/assessment/start`, {
@@ -1397,7 +1487,8 @@ export default function GeneralTestPage() {
 			// Step changes to 'questions' once the fetch effect resolves.
 		} catch (err: any) {
 			setStep('profile')
-			setError(err.message)
+			const raw = err?.message || 'Failed to start assessment'
+			setError(raw.replace(/^[a-zA-Z0-9_.]+:\s*/, ''))
 		} finally {
 			setLoading(false)
 		}
@@ -1505,6 +1596,7 @@ export default function GeneralTestPage() {
 				loading={loading}
 				error={error}
 				showRecovery={showRecovery}
+				submitAttempted={submitAttempted}
 			/>
 		)
 	if (step === 'preparing')

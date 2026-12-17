@@ -163,11 +163,11 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
       <div className="fixed bottom-6 right-6 z-50 flex flex-col gap-3 lg:hidden">
         {pathname === "/" && (
           <Link
-            href="/pages/generaltest"
+            href="/pages/freescan"
             className="flex flex-col items-center justify-center p-3 rounded-xl bg-[#f97316] hover:bg-orange-600 text-white shadow-lg shadow-orange-500/20 hover:shadow-orange-500/40 transition-all hover:-translate-y-1 group"
           >
             <ScanSearch className="w-5 h-5 mb-0.5" />
-            <span className="text-[9px] font-black uppercase tracking-wider text-center max-w-[70px] leading-tight">Start Free Scan</span>
+            <span className="text-[9px] font-black uppercase tracking-wider text-center max-w-[70px] leading-tight">Explore Pica</span>
           </Link>
         )}
         <button

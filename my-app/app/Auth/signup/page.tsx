@@ -7,7 +7,10 @@ import { ChevronDown, MapPin } from 'lucide-react'
 import { SignUp } from '@/lib/authClient'
 import { useRouter } from 'next/navigation'
 import { useTheme } from '@/components/ThemeContext'
-import PasswordStrength from '@/components/ui/PasswordStrength'
+import PasswordStrength, {
+	PasswordMatchHint,
+	isPasswordValid,
+} from '@/components/ui/PasswordStrength'
 import { appendNext, safeNextPath } from '@/lib/redirect'
 
 // Hoisted out of SignUpPage so the icon component identities are stable and
@@ -68,7 +71,7 @@ export default function SignUpPage() {
 	const d = dark
 	const [showPassword, setShowPassword] = useState(false)
 	const [showConfirmPassword, setShowConfirmPassword] = useState(false)
-	const [showPasswordHint, setShowPasswordHint] = useState(false)
+	const [passwordTouched, setPasswordTouched] = useState(false)
 	const [agreed, setAgreed] = useState(false)
 	const [isLoading, setIsLoading] = useState(false)
 
@@ -181,7 +184,12 @@ export default function SignUpPage() {
 			newErrors.operatingYears = 'Years in operation is required'
 		if (!form.country.trim()) newErrors.country = 'Country is required'
 		if (!form.state.trim()) newErrors.state = 'State is required'
-		if (!form.password) newErrors.password = 'Password is required'
+		if (!form.password) {
+			newErrors.password = 'Password is required'
+		} else if (!isPasswordValid(form.password)) {
+			newErrors.password =
+				'Password must meet all 4 requirements below'
+		}
 		if (!form.confirmPassword) {
 			newErrors.confirmPassword = 'Please confirm your password'
 		} else if (form.password !== form.confirmPassword) {
@@ -193,11 +201,23 @@ export default function SignUpPage() {
 
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault()
+		setSubmitError('')
 		setIsLoading(true)
 		const newErrors = validate()
 		if (Object.keys(newErrors).length > 0) {
 			setErrors(newErrors)
+			setPasswordTouched(true)
 			setIsLoading(false)
+			const firstKey = Object.keys(newErrors)[0]
+			const el = document.getElementById(
+				firstKey === 'confirmPassword'
+					? 'signup-confirm-password'
+					: `signup-${firstKey}`,
+			)
+			if (el) {
+				el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+				el.focus()
+			}
 			return
 		}
 		const payload = { ...form }
@@ -205,7 +225,18 @@ export default function SignUpPage() {
 		const res = await SignUp({ payload })
 		if (res.error) {
 			setIsLoading(false)
-			setSubmitError(res.error.message)
+			const rawMsg = res.error.message || 'Unable to create account.'
+			const cleanMsg = rawMsg.replace(/^[a-zA-Z0-9_.]+:\s*/, '')
+			if (/^password:/i.test(rawMsg)) {
+				setErrors((prev) => ({ ...prev, password: cleanMsg }))
+				setPasswordTouched(true)
+				const el = document.getElementById('signup-password')
+				if (el) {
+					el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+					el.focus()
+				}
+			}
+			setSubmitError(cleanMsg)
 		} else {
 			setIsLoading(false)
 			// Registration now issues access + refresh tokens immediately and
@@ -804,13 +835,13 @@ export default function SignUpPage() {
 								</div>
 							</div>
 
-							{/* Password with tooltip */}
+							{/* Password */}
 							<div>
 								<label
 									htmlFor='signup-password'
 									className={`block text-sm font-medium mb-2 ${d ? 'text-gray-300' : 'text-gray-700'}`}
 								>
-									Password
+									Create Password
 								</label>
 								<div className='relative'>
 									<input
@@ -820,7 +851,8 @@ export default function SignUpPage() {
 												? 'text'
 												: 'password'
 										}
-										placeholder='Password*'
+										autoComplete='new-password'
+										placeholder='Create a password*'
 										value={
 											form.password
 										}
@@ -831,17 +863,12 @@ export default function SignUpPage() {
 													.value,
 											)
 										}
-										onFocus={() =>
-											setShowPasswordHint(
+										onBlur={() =>
+											setPasswordTouched(
 												true,
 											)
 										}
-										onBlur={() =>
-											setShowPasswordHint(
-												false,
-											)
-										}
-										className={`w-full pr-16 px-4 py-3.5 rounded-xl border text-base focus:outline-none focus:ring-2 focus:border-transparent transition pr-12 ${d ? 'bg-[#0d1117] text-white placeholder-gray-400' : 'bg-gray-50 text-gray-900 placeholder-gray-500'} ${
+										className={`w-full pl-4 pr-12 py-3.5 rounded-xl border text-base focus:outline-none focus:ring-2 focus:border-transparent transition ${d ? 'bg-[#0d1117] text-white placeholder-gray-400' : 'bg-gray-50 text-gray-900 placeholder-gray-500'} ${
 											errors.password
 												? 'border-red-500 focus:ring-red-400'
 												: d ? 'border-white/10 focus:ring-[#f97316]/50' : 'border-gray-200 focus:ring-[#f97316]/50'
@@ -857,6 +884,7 @@ export default function SignUpPage() {
 												!showPassword,
 											)
 										}
+										aria-label='Toggle password visibility'
 										// Instant flip — no CSS transition on the toggle button.
 										className='absolute right-4 top-1/2 -translate-y-1/2 p-2 text-gray-500 hover:text-gray-300'>
 										{showPassword ? (
@@ -874,7 +902,12 @@ export default function SignUpPage() {
 
 								<PasswordStrength
 									password={form.password}
-									visible={showPasswordHint}
+									showErrors={
+										Boolean(errors.password) ||
+										(passwordTouched &&
+											form.password.length > 0 &&
+											!isPasswordValid(form.password))
+									}
 									dark={d}
 								/>
 							</div>
@@ -895,7 +928,8 @@ export default function SignUpPage() {
 												? 'text'
 												: 'password'
 										}
-										placeholder='Confirm Password*'
+										autoComplete='new-password'
+										placeholder='Re-enter your password*'
 										value={
 											form.confirmPassword
 										}
@@ -906,7 +940,7 @@ export default function SignUpPage() {
 													.value,
 											)
 										}
-										className={`w-full pl-4 py-3.5 rounded-xl border text-base focus:outline-none focus:ring-2 focus:border-transparent transition pr-12 ${d ? 'bg-[#0d1117] text-white placeholder-gray-400' : 'bg-gray-50 text-gray-900 placeholder-gray-500'} ${
+										className={`w-full pl-4 pr-12 py-3.5 rounded-xl border text-base focus:outline-none focus:ring-2 focus:border-transparent transition ${d ? 'bg-[#0d1117] text-white placeholder-gray-400' : 'bg-gray-50 text-gray-900 placeholder-gray-500'} ${
 											errors.confirmPassword
 												? 'border-red-500 focus:ring-red-400'
 												: d ? 'border-white/10 focus:ring-[#f97316]/50' : 'border-gray-200 focus:ring-[#f97316]/50'
@@ -931,10 +965,16 @@ export default function SignUpPage() {
 										)}
 									</button>
 								</div>
-								{errors.confirmPassword && (
+								{errors.confirmPassword ? (
 									<p className='text-red-500 text-sm mt-1'>
 										{errors.confirmPassword}
 									</p>
+								) : (
+									<PasswordMatchHint
+										password={form.password}
+										confirmPassword={form.confirmPassword}
+										dark={d}
+									/>
 								)}
 							</div>
 
@@ -985,6 +1025,12 @@ export default function SignUpPage() {
 									</p>
 								)}
 							</div>
+
+							{submitError && (
+								<div className='px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm'>
+									{submitError}
+								</div>
+							)}
 
 							{/* Submit button */}
 							<button
